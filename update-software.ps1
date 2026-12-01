@@ -869,6 +869,46 @@ catch {
     Write-Warning " Fehler bei Notepad++: $($_.Exception.Message)"
 }
 
+# --- 29. ADVANSTUDIO (MSI) ---
+try {
+    Write-Host "ADVANStudio MSI..." -NoNewline
+    $Matches = $null
+    $AdvanVersion = $null
+
+    $AdvanUrl = "https://mebikon.de/advanstudio/"
+    $AdvanResponse = Invoke-WebRequest -Uri $AdvanUrl -UseBasicParsing -UserAgent "Mozilla/5.0"
+
+    # HTML-Tags entfernen, Whitespace normalisieren
+    $Text = ($AdvanResponse.Content -replace '<[^>]+>', ' ') -replace '\s+', ' '
+
+    # Gezielt den Block "Windows MSI" ... "Version x.y.z" greifen (nicht die normale EXE!)
+    if ($Text -match 'Windows MSI.{0,120}?Version\s+(\d+\.\d+(?:\.\d+){0,2})') {
+        $AdvanVersion = $Matches[1]
+    }
+
+    if ($AdvanVersion) {
+        Write-To-ProgramList -Name "ADVANStudio (MSI)" -Version $AdvanVersion -Bemerkung "Quelle: MEBIKON Download-Seite"
+        Write-Host " [OK: $AdvanVersion]" -ForegroundColor Green
+    } else {
+        Write-Host " [FEHLER]" -ForegroundColor Red
+        Write-Warning " ADVANStudio MSI-Version nicht auf der Seite gefunden."
+    }
+} catch {
+    Write-Host " [FEHLER]" -ForegroundColor Red
+    Write-Warning " Fehler bei ADVANStudio: $($_.Exception.Message)"
+}
+
+
+# --- 1. GOOGLE CHROME ENTERPRISE (API) ---
+try {
+    Write-Host "Chrome Enterprise..." -NoNewline
+    $ChromeApiUrl = "https://versionhistory.googleapis.com/v1/chrome/platforms/win/channels/stable/versions"
+    $ChromeResponse = Invoke-RestMethod -Uri $ChromeApiUrl -Method Get
+    $ChromeVersion = $ChromeResponse.versions[0].version 
+    Write-To-ProgramList -Name "Google Chrome Enterprise" -Version $ChromeVersion -Bemerkung "Stable Channel (Index 0)"
+    Write-Host " [OK: $ChromeVersion]" -ForegroundColor Green
+} catch { Write-Warning " Fehler bei Chrome: $($_.Exception.Message)" }
+
 # ============================================================
 # ENDE SOFTWARE-ABFRAGEN -------------------------------------
 # ============================================================
