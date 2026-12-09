@@ -869,7 +869,7 @@ catch {
     Write-Warning " Fehler bei Notepad++: $($_.Exception.Message)"
 }
 
-# --- 29. ADVANSTUDIO (MSI) ---
+# --- 29. ADVANSTUDIO ---
 try {
     Write-Host "ADVANStudio MSI..." -NoNewline
     $Matches = $null
@@ -896,6 +896,44 @@ try {
 } catch {
     Write-Host " [FEHLER]" -ForegroundColor Red
     Write-Warning " Fehler bei ADVANStudio: $($_.Exception.Message)"
+}
+
+# --- 30. VEYON ---
+try {
+    Write-Host "Veyon..." -NoNewline
+    $VeyonVersion = $null
+    $Quelle = ""
+
+    # Versuch A: GitHub Releases API (neuestes stabiles Release, ohne Pre-Releases)
+    try {
+        $VeyonApi = Invoke-RestMethod -Uri "https://api.github.com/repos/veyon/veyon/releases/latest" `
+            -Headers @{ "User-Agent" = "Mozilla/5.0"; "Accept" = "application/vnd.github+json" } -TimeoutSec 10
+        if ($VeyonApi.tag_name -match '(\d+\.\d+\.\d+)') {
+            $VeyonVersion = $Matches[1]
+            $Quelle = "GitHub Releases API"
+        }
+    } catch { $VeyonVersion = $null }
+
+    # Versuch B: Download-Seite
+    if (-not $VeyonVersion) {
+        $VeyonResp = Invoke-WebRequest -Uri "https://veyon.io/en/download/" -UseBasicParsing -UserAgent "Mozilla/5.0"
+        $VeyonText = ($VeyonResp.Content -replace '<[^>]+>', ' ') -replace '\s+', ' '
+        if ($VeyonText -match 'Veyon\s+(\d+\.\d+\.\d+)\s+Current stable version') {
+            $VeyonVersion = $Matches[1]
+            $Quelle = "veyon.io Download-Seite (Fallback)"
+        }
+    }
+
+    if ($VeyonVersion) {
+        Write-To-ProgramList -Name "Veyon" -Version $VeyonVersion -Bemerkung "Quelle: $Quelle"
+        Write-Host " [OK: $VeyonVersion]" -ForegroundColor Green
+    } else {
+        Write-Host " [FEHLER]" -ForegroundColor Red
+        Write-Warning " Veyon-Version konnte weder per GitHub API noch auf der Download-Seite gefunden werden."
+    }
+} catch {
+    Write-Host " [FEHLER]" -ForegroundColor Red
+    Write-Warning " Fehler bei Veyon: $($_.Exception.Message)"
 }
 
 # ============================================================
